@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minute Timer</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --surface: #ffffff;
+    --surface-sunken: #f1ede4;
+    --border: #e4ddd0;
+    --text: #201c14;
+    --text-muted: #7a7364;
+    --accent: #cf7d1f;
+    --accent-text: #4a2e08;
+    --ring-track: #e9e2d3;
+    --danger: #b5482f;
+    --focus: #cf7d1f;
+    --shadow: rgba(40, 30, 10, 0.10);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17140f;
+      --surface: #201b13;
+      --surface-sunken: #1b170f;
+      --border: #352d1e;
+      --text: #f3ede0;
+      --text-muted: #a89c85;
+      --accent: #e8a33d;
+      --accent-text: #2c1c05;
+      --ring-track: #332b1c;
+      --danger: #e07050;
+      --focus: #e8a33d;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #17140f;
+    --surface: #201b13;
+    --surface-sunken: #1b170f;
+    --border: #352d1e;
+    --text: #f3ede0;
+    --text-muted: #a89c85;
+    --accent: #e8a33d;
+    --accent-text: #2c1c05;
+    --ring-track: #332b1c;
+    --danger: #e07050;
+    --focus: #e8a33d;
+    --shadow: rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    padding: 32px 20px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 620px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+  }
+
+  .heading h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .heading p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .dial-wrap {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    flex: 0 0 auto;
+  }
+
+  .dial-wrap svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring-track {
+    fill: none;
+    stroke: var(--ring-track);
+    stroke-width: 10;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
+  }
+
+  .dial-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .time-display {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 2.7rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  .time-display.done { color: var(--danger); }
+
+  .status-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-muted);
+    height: 14px;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    width: 220px;
+    flex: 0 0 auto;
+  }
+
+  .minutes-field {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+  }
+
+  .step-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  .step-btn:hover { background: var(--border); }
+
+  .step-btn:disabled { opacity: 0.35; cursor: not-allowed; background: transparent; }
+
+  .minutes-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: center;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1rem;
+    font-weight: 600;
+    -moz-appearance: textfield;
+  }
+
+  .minutes-input::-webkit-outer-spin-button,
+  .minutes-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .minutes-input:focus-visible,
+  .step-btn:focus-visible,
+  .primary-btn:focus-visible,
+  .ghost-btn:focus-visible,
+  .preset:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .minutes-suffix {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    padding-right: 8px;
+    flex: 0 0 auto;
+  }
+
+  .presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .preset {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex: 1 1 auto;
+  }
+
+  .preset:hover { border-color: var(--accent); color: var(--text); }
+
+  .preset.active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .primary-btn {
+    padding: 13px 20px;
+    border-radius: 12px;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .primary-btn:hover { filter: brightness(1.06); }
+  .primary-btn:active { filter: brightness(0.96); }
+
+  .ghost-btn {
+    padding: 13px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ghost-btn:hover { border-color: var(--text-muted); color: var(--text); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring-progress { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="heading">
+    <h1>Timer</h1>
+    <p>Set the minutes, then start.</p>
+  </div>
+
+  <div class="content">
+    <div class="dial-wrap">
+      <svg viewBox="0 0 200 200">
+        <circle class="ring-track" cx="100" cy="100" r="88"></circle>
+        <circle id="ringProgress" class="ring-progress" cx="100" cy="100" r="88"></circle>
+      </svg>
+      <div class="dial-face">
+        <div id="timeDisplay" class="time-display">05:00</div>
+        <div id="statusLabel" class="status-label"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="minutes-field">
+        <button id="stepDown" class="step-btn" type="button" aria-label="Decrease minutes">−</button>
+        <input id="minutesInput" class="minutes-input" type="number" min="1" max="180" value="5" inputmode="numeric" aria-label="Minutes">
+        <span class="minutes-suffix">min</span>
+        <button id="stepUp" class="step-btn" type="button" aria-label="Increase minutes">+</button>
+      </div>
+
+      <div class="presets" id="presets">
+        <button class="preset" type="button" data-min="5">5</button>
+        <button class="preset active" type="button" data-min="10">10</button>
+        <button class="preset" type="button" data-min="15">15</button>
+        <button class="preset" type="button" data-min="25">25</button>
+        <button class="preset" type="button" data-min="45">45</button>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" class="primary-btn" type="button">Start</button>
+        <button id="resetBtn" class="ghost-btn" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var RADIUS = 88;
+    var CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+    var minutesInput = document.getElementById('minutesInput');
+    var stepDown = document.getElementById('stepDown');
+    var stepUp = document.getElementById('stepUp');
+    var presets = document.getElementById('presets');
+    var startBtn = document.getElementById('startBtn');
+    var resetBtn = document.getElementById('resetBtn');
+    var timeDisplay = document.getElementById('timeDisplay');
+    var statusLabel = document.getElementById('statusLabel');
+    var ringProgress = document.getElementById('ringProgress');
+
+    ringProgress.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
+    ringProgress.style.strokeDashoffset = '0';
+
+    var totalSeconds = 5 * 60;
+    var remainingSeconds = totalSeconds;
+    var intervalId = null;
+    var running = false;
+    var originalTitle = document.title;
+    var audioCtx = null;
+
+    function clampMinutes(value) {
+      var n = parseInt(value, 10);
+      if (isNaN(n)) n = 1;
+      return Math.min(180, Math.max(1, n));
+    }
+
+    function formatTime(seconds) {
+      var m = Math.floor(seconds / 60);
+      var s = seconds % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function syncPresetHighlight(minutes) {
+      var buttons = presets.querySelectorAll('.preset');
+      for (var i = 0; i < buttons.length; i++) {
+        var isMatch = parseInt(buttons[i].dataset.min, 10) === minutes;
+        buttons[i].classList.toggle('active', isMatch);
+      }
+    }
+
+    function render() {
+      timeDisplay.textContent = formatTime(remainingSeconds);
+      timeDisplay.classList.toggle('done', remainingSeconds === 0);
+      var fraction = totalSeconds === 0 ? 0 : remainingSeconds / totalSeconds;
+      ringProgress.style.strokeDashoffset = (CIRCUMFERENCE * (1 - fraction)).toFixed(2);
+      ringProgress.style.stroke = remainingSeconds === 0 ? 'var(--danger)' : 'var(--accent)';
+    }
+
+    function setMinutesFromInput(minutes, resetRing) {
+      minutes = clampMinutes(minutes);
+      minutesInput.value = minutes;
+      totalSeconds = minutes * 60;
+      if (resetRing !== false) remainingSeconds = totalSeconds;
+      syncPresetHighlight(minutes);
+      render();
+    }
+
+    function playChime() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        var now = audioCtx.currentTime;
+        [880, 1175].forEach(function (freq, i) {
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, now + i * 0.32);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.32 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.32 + 0.5);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now + i * 0.32);
+          osc.stop(now + i * 0.32 + 0.55);
+        });
+      } catch (e) { /* audio unavailable */ }
+    }
+
+    function tick() {
+      remainingSeconds -= 1;
+      if (remainingSeconds <= 0) {
+        remainingSeconds = 0;
+        render();
+        stop(true);
+        return;
+      }
+      render();
+      document.title = formatTime(remainingSeconds) + ' — Timer';
+    }
+
+    function start() {
+      if (running || remainingSeconds === 0) {
+        if (remainingSeconds === 0) reset();
+        else return;
+      }
+      running = true;
+      minutesInput.disabled = true;
+      stepDown.disabled = true;
+      stepUp.disabled = true;
+      startBtn.textContent = 'Pause';
+      statusLabel.textContent = 'Running';
+      intervalId = setInterval(tick, 1000);
+    }
+
+    function pause() {
+      running = false;
+      clearInterval(intervalId);
+      minutesInput.disabled = false;
+      stepDown.disabled = false;
+      stepUp.disabled = false;
+      startBtn.textContent = 'Resume';
+      statusLabel.textContent = 'Paused';
+      document.title = originalTitle;
+    }
+
+    function stop(finished) {
+      running = false;
+      clearInterval(intervalId);
+      minutesInput.disabled = false;
+      stepDown.disabled = false;
+      stepUp.disabled = false;
+      startBtn.textContent = 'Start';
+      statusLabel.textContent = finished ? "Time's up" : '';
+      if (finished) {
+        playChime();
+        document.title = "Time's up! — Timer";
+      } else {
+        document.title = originalTitle;
+      }
+    }
+
+    function reset() {
+      stop(false);
+      remainingSeconds = totalSeconds;
+      statusLabel.textContent = '';
+      render();
+      document.title = originalTitle;
+    }
+
+    startBtn.addEventListener('click', function () {
+      if (running) pause();
+      else start();
+    });
+
+    resetBtn.addEventListener('click', reset);
+
+    stepDown.addEventListener('click', function () {
+      setMinutesFromInput(clampMinutes(minutesInput.value) - 1);
+    });
+
+    stepUp.addEventListener('click', function () {
+      setMinutesFromInput(clampMinutes(minutesInput.value) + 1);
+    });
+
+    minutesInput.addEventListener('change', function () {
+      setMinutesFromInput(minutesInput.value);
+    });
+
+    presets.addEventListener('click', function (e) {
+      var target = e.target.closest('.preset');
+      if (!target) return;
+      setMinutesFromInput(parseInt(target.dataset.min, 10));
+    });
+
+    setMinutesFromInput(5, true);
+  })();
+</script>
+
+</body>
+</html>
