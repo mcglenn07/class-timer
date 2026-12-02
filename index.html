@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minute Timer</title>
+<title>Hourglass Timer</title>
 <style>
   :root {
     --bg: #faf8f4;
@@ -14,10 +14,12 @@
     --text-muted: #7a7364;
     --accent: #cf7d1f;
     --accent-text: #4a2e08;
-    --ring-track: #e9e2d3;
+    --wood-dark: #4a2c12;
+    --wood-mid: #7a4c24;
+    --wood-light: #b27a43;
+    --wood-top: #c98f55;
     --danger: #b5482f;
     --focus: #cf7d1f;
-    --shadow: rgba(40, 30, 10, 0.10);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -30,10 +32,12 @@
       --text-muted: #a89c85;
       --accent: #e8a33d;
       --accent-text: #2c1c05;
-      --ring-track: #332b1c;
+      --wood-dark: #2a190a;
+      --wood-mid: #5e3b1c;
+      --wood-light: #94643a;
+      --wood-top: #a87445;
       --danger: #e07050;
       --focus: #e8a33d;
-      --shadow: rgba(0, 0, 0, 0.35);
     }
   }
 
@@ -46,10 +50,12 @@
     --text-muted: #a89c85;
     --accent: #e8a33d;
     --accent-text: #2c1c05;
-    --ring-track: #332b1c;
+    --wood-dark: #2a190a;
+    --wood-mid: #5e3b1c;
+    --wood-light: #94643a;
+    --wood-top: #a87445;
     --danger: #e07050;
     --focus: #e8a33d;
-    --shadow: rgba(0, 0, 0, 0.35);
   }
 
   * { box-sizing: border-box; }
@@ -83,18 +89,8 @@
     text-align: center;
   }
 
-  .heading h1 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-  }
-
-  .heading p {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
+  .heading h1 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.01em; }
+  .heading p { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
 
   .content {
     display: flex;
@@ -106,42 +102,54 @@
     width: 100%;
   }
 
-  .dial-wrap {
-    position: relative;
-    width: 240px;
-    height: 240px;
-    flex: 0 0 auto;
-  }
-
-  .dial-wrap svg {
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-  }
-
-  .ring-track {
-    fill: none;
-    stroke: var(--ring-track);
-    stroke-width: 10;
-  }
-
-  .ring-progress {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 10;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 0.25s linear, stroke 0.3s ease;
-  }
-
-  .dial-face {
-    position: absolute;
-    inset: 0;
+  .glass-wrap {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    gap: 14px;
+    flex: 0 0 auto;
   }
+
+  .stage { position: relative; width: 180px; height: 243px; }
+
+  .hourglass {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    position: relative;
+    z-index: 1;
+  }
+
+  .floor-shadow {
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    width: 190px;
+    height: 22px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 70%);
+    filter: blur(3px);
+  }
+
+  .hourglass.flipping { animation: flip 0.9s cubic-bezier(0.45, 0, 0.2, 1); }
+
+  /* The glass lifts off the table, turns over, and sets back down. */
+  @keyframes flip {
+    0%   { transform: translateY(0) rotate(0deg) scale(1); }
+    45%  { transform: translateY(-16px) rotate(100deg) scale(1.05); }
+    100% { transform: translateY(0) rotate(180deg) scale(1); }
+  }
+
+  .sand-fill { fill: var(--accent); transition: fill 0.3s ease; }
+  .surface { fill: var(--accent); filter: brightness(1.28); transition: fill 0.3s ease; }
+  .stream { stroke-linecap: round; transition: opacity 0.2s ease; }
+  .stream-core { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 3 4; }
+  .stream-glow { stroke: var(--accent); stroke-width: 4; opacity: 0.28; }
+  #stream.flowing .stream-core { animation: flow 0.35s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -7; } }
+  .done .sand-fill, .done .surface { fill: var(--danger); }
+  .done .stream-core, .done .stream-glow { stroke: var(--danger); }
 
   .time-display {
     font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -198,7 +206,6 @@
   }
 
   .step-btn:hover { background: var(--border); }
-
   .step-btn:disabled { opacity: 0.35; cursor: not-allowed; background: transparent; }
 
   .minutes-input {
@@ -216,32 +223,17 @@
   }
 
   .minutes-input::-webkit-outer-spin-button,
-  .minutes-input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
+  .minutes-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
   .minutes-input:focus-visible,
   .step-btn:focus-visible,
   .primary-btn:focus-visible,
   .ghost-btn:focus-visible,
-  .preset:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
+  .preset:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-  .minutes-suffix {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    padding-right: 8px;
-    flex: 0 0 auto;
-  }
+  .minutes-suffix { font-size: 0.78rem; color: var(--text-muted); padding-right: 8px; flex: 0 0 auto; }
 
-  .presets {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
 
   .preset {
     border: 1px solid var(--border);
@@ -256,19 +248,9 @@
   }
 
   .preset:hover { border-color: var(--accent); color: var(--text); }
+  .preset.active { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 
-  .preset.active {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-text);
-  }
-
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-  }
+  .controls { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 
   .primary-btn {
     padding: 13px 20px;
@@ -298,7 +280,8 @@
   .ghost-btn:hover { border-color: var(--text-muted); color: var(--text); }
 
   @media (prefers-reduced-motion: reduce) {
-    .ring-progress { transition: none; }
+    .hourglass.flipping { animation: none; }
+    #stream.flowing .stream-core { animation: none; }
   }
 </style>
 </head>
@@ -306,20 +289,113 @@
 
 <div class="card">
   <div class="heading">
-    <h1>Timer</h1>
+    <h1>Hourglass</h1>
     <p>Set the minutes, then start.</p>
   </div>
 
   <div class="content">
-    <div class="dial-wrap">
-      <svg viewBox="0 0 200 200">
-        <circle class="ring-track" cx="100" cy="100" r="88"></circle>
-        <circle id="ringProgress" class="ring-progress" cx="100" cy="100" r="88"></circle>
-      </svg>
-      <div class="dial-face">
-        <div id="timeDisplay" class="time-display">05:00</div>
-        <div id="statusLabel" class="status-label"></div>
+    <div class="glass-wrap">
+      <div class="stage">
+        <div class="floor-shadow" aria-hidden="true"></div>
+        <svg id="hourglass" class="hourglass" viewBox="0 0 200 270" role="img" aria-label="Hourglass timer">
+          <defs>
+            <!-- Glass body: kept in one place so the clip, outline and fill agree -->
+            <clipPath id="glassClip">
+              <path d="M45 36 C45 100 92 122 96 140 C92 158 45 180 45 238 A55 7 0 0 0 155 238 C155 180 108 158 104 140 C108 122 155 100 155 36 Z"/>
+            </clipPath>
+            <!-- Sand regions: the script moves these two shapes -->
+            <clipPath id="topSandClip"><rect id="topSand" x="0" y="62" width="200" height="80"/></clipPath>
+            <clipPath id="bottomSandClip"><path id="bottomSand" d="M0 238 L100 238 L200 238 L200 280 L0 280 Z"/></clipPath>
+
+            <linearGradient id="woodH" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" style="stop-color:var(--wood-dark)"/>
+              <stop offset="0.28" style="stop-color:var(--wood-light)"/>
+              <stop offset="0.55" style="stop-color:var(--wood-mid)"/>
+              <stop offset="1" style="stop-color:var(--wood-dark)"/>
+            </linearGradient>
+            <linearGradient id="woodTop" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" style="stop-color:var(--wood-mid)"/>
+              <stop offset="0.4" style="stop-color:var(--wood-top)"/>
+              <stop offset="1" style="stop-color:var(--wood-mid)"/>
+            </linearGradient>
+            <!-- Round-shaded sand: dark edges, lit centre -->
+            <linearGradient id="sandShade" gradientUnits="userSpaceOnUse" x1="45" x2="155" y1="0" y2="0">
+              <stop offset="0" stop-color="#000" stop-opacity="0.55"/>
+              <stop offset="0.3" stop-color="#000" stop-opacity="0.1"/>
+              <stop offset="0.55" stop-color="#fff" stop-opacity="0.12"/>
+              <stop offset="1" stop-color="#000" stop-opacity="0.6"/>
+            </linearGradient>
+            <pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.55" fill="#000" opacity="0.22"/>
+              <circle cx="3.4" cy="2.6" r="0.5" fill="#fff" opacity="0.22"/>
+              <circle cx="1.8" cy="4.2" r="0.45" fill="#000" opacity="0.16"/>
+            </pattern>
+            <!-- Glass: bright rim on both edges, clear in the middle -->
+            <linearGradient id="glassFace" gradientUnits="userSpaceOnUse" x1="45" x2="155" y1="0" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0.34"/>
+              <stop offset="0.16" stop-color="#fff" stop-opacity="0.07"/>
+              <stop offset="0.8" stop-color="#fff" stop-opacity="0.03"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0.26"/>
+            </linearGradient>
+            <linearGradient id="glassRim" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0.75"/>
+              <stop offset="0.5" stop-color="#fff" stop-opacity="0.28"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0.6"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Bottom plate -->
+          <rect x="22" y="246" width="156" height="14" rx="4" fill="url(#woodH)"/>
+          <ellipse cx="100" cy="246" rx="78" ry="8" fill="url(#woodTop)"/>
+          <ellipse cx="100" cy="246" rx="78" ry="8" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="0.8"/>
+
+          <!-- Back of the glass (darkens the empty space slightly) -->
+          <path d="M45 36 C45 100 92 122 96 140 C92 158 45 180 45 238 A55 7 0 0 0 155 238 C155 180 108 158 104 140 C108 122 155 100 155 36 Z" fill="#000" fill-opacity="0.22"/>
+
+          <!-- Sand -->
+          <g clip-path="url(#glassClip)">
+            <g clip-path="url(#topSandClip)">
+              <rect class="sand-fill" x="0" y="0" width="200" height="280"/>
+              <rect x="0" y="0" width="200" height="280" fill="url(#sandShade)"/>
+              <rect x="0" y="0" width="200" height="280" fill="url(#grain)"/>
+            </g>
+            <g clip-path="url(#bottomSandClip)">
+              <rect class="sand-fill" x="0" y="0" width="200" height="280"/>
+              <rect x="0" y="0" width="200" height="280" fill="url(#sandShade)"/>
+              <rect x="0" y="0" width="200" height="280" fill="url(#grain)"/>
+            </g>
+            <ellipse id="topSurface" class="surface" cx="100" cy="62" rx="52" ry="4.5"/>
+            <g id="stream" style="opacity:0">
+              <line class="stream stream-glow" x1="100" y1="138" x2="100" y2="238"/>
+              <line class="stream stream-core" x1="100" y1="138" x2="100" y2="238"/>
+            </g>
+          </g>
+
+          <!-- Posts -->
+          <rect x="27" y="30" width="9" height="220" rx="3" fill="url(#woodH)"/>
+          <rect x="164" y="30" width="9" height="220" rx="3" fill="url(#woodH)"/>
+
+          <!-- Glass front: tint, rim, reflections -->
+          <g clip-path="url(#glassClip)">
+            <rect x="0" y="0" width="200" height="270" fill="url(#glassFace)"/>
+            <path d="M55 56 C55 98 84 116 90 136" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M89 152 C72 168 56 186 56 224" fill="none" stroke="#fff" stroke-opacity="0.42" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M147 58 C147 82 140 96 130 106" fill="none" stroke="#fff" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round"/>
+            <path d="M144 224 C144 198 134 182 120 168" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <path d="M45 36 C45 100 92 122 96 140 C92 158 45 180 45 238 A55 7 0 0 0 155 238 C155 180 108 158 104 140 C108 122 155 100 155 36" fill="none" stroke="url(#glassRim)" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M45 36 C45 100 92 122 96 140 C92 158 45 180 45 238 A55 7 0 0 0 155 238 C155 180 108 158 104 140 C108 122 155 100 155 36" fill="none" stroke="#000" stroke-opacity="0.3" stroke-width="0.8" transform="translate(0 0)"/>
+
+          <!-- Top plate -->
+          <rect x="22" y="22" width="156" height="16" rx="4" fill="url(#woodH)"/>
+          <ellipse cx="100" cy="22" rx="78" ry="8" fill="url(#woodTop)"/>
+          <ellipse cx="100" cy="22" rx="78" ry="8" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="0.8"/>
+          <ellipse cx="100" cy="22" rx="60" ry="5.5" fill="#000" fill-opacity="0.12"/>
+        </svg>
       </div>
+
+      <div id="timeDisplay" class="time-display">05:00</div>
+      <div id="statusLabel" class="status-label"></div>
     </div>
 
     <div class="side">
@@ -340,7 +416,7 @@
 
       <div class="controls">
         <button id="startBtn" class="primary-btn" type="button">Start</button>
-        <button id="resetBtn" class="ghost-btn" type="button">Reset</button>
+        <button id="resetBtn" class="ghost-btn" type="button">Flip &amp; reset</button>
       </div>
     </div>
   </div>
@@ -348,8 +424,13 @@
 
 <script>
   (function () {
-    var RADIUS = 88;
-    var CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+    // Sand geometry (SVG units). Sand sits at TOP_FULL when full and
+    // travels SAND_TRAVEL down to the neck; the pile rises the same distance.
+    var TOP_FULL = 62;
+    var NECK = 140;
+    var FLOOR = 238;
+    var SAND_TRAVEL = NECK - TOP_FULL;   // 78
+    var PEAK = 7;                        // cone height of the bottom pile
 
     var minutesInput = document.getElementById('minutesInput');
     var stepDown = document.getElementById('stepDown');
@@ -359,15 +440,39 @@
     var resetBtn = document.getElementById('resetBtn');
     var timeDisplay = document.getElementById('timeDisplay');
     var statusLabel = document.getElementById('statusLabel');
-    var ringProgress = document.getElementById('ringProgress');
+    var hourglass = document.getElementById('hourglass');
+    var topSand = document.getElementById('topSand');
+    var bottomSand = document.getElementById('bottomSand');
+    var stream = document.getElementById('stream');
+    var streamLines = stream.querySelectorAll('line');
+    var topSurface = document.getElementById('topSurface');
 
-    ringProgress.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
-    ringProgress.style.strokeDashoffset = '0';
+    // Half-width of the glass at height y, so the sand's top surface can be
+    // drawn as an ellipse that exactly spans the bulb at that level.
+    var TOP_CURVE = [[45, 36], [45, 100], [92, 122], [96, 140]];
+    var BOTTOM_CURVE = [[96, 140], [92, 158], [45, 180], [45, 238]];
+    function bez(c, t, axis) {
+      var u = 1 - t;
+      return u * u * u * c[0][axis] + 3 * u * u * t * c[1][axis] + 3 * u * t * t * c[2][axis] + t * t * t * c[3][axis];
+    }
+    function halfWidth(y) {
+      var c = y <= NECK ? TOP_CURVE : BOTTOM_CURVE;
+      var lo = 0, hi = 1;
+      for (var i = 0; i < 24; i++) {
+        var mid = (lo + hi) / 2;
+        if (bez(c, mid, 1) < y) lo = mid; else hi = mid;
+      }
+      return 100 - bez(c, (lo + hi) / 2, 0);
+    }
+
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     var totalSeconds = 5 * 60;
-    var remainingSeconds = totalSeconds;
-    var intervalId = null;
+    var remainingMs = totalSeconds * 1000;
+    var deadline = 0;
+    var rafId = null;
     var running = false;
+    var flipping = false;
     var originalTitle = document.title;
     var audioCtx = null;
 
@@ -386,24 +491,51 @@
     function syncPresetHighlight(minutes) {
       var buttons = presets.querySelectorAll('.preset');
       for (var i = 0; i < buttons.length; i++) {
-        var isMatch = parseInt(buttons[i].dataset.min, 10) === minutes;
-        buttons[i].classList.toggle('active', isMatch);
+        buttons[i].classList.toggle('active', parseInt(buttons[i].dataset.min, 10) === minutes);
       }
     }
 
-    function render() {
-      timeDisplay.textContent = formatTime(remainingSeconds);
-      timeDisplay.classList.toggle('done', remainingSeconds === 0);
-      var fraction = totalSeconds === 0 ? 0 : remainingSeconds / totalSeconds;
-      ringProgress.style.strokeDashoffset = (CIRCUMFERENCE * (1 - fraction)).toFixed(2);
-      ringProgress.style.stroke = remainingSeconds === 0 ? 'var(--danger)' : 'var(--accent)';
+    function setControlsDisabled(disabled) {
+      minutesInput.disabled = disabled;
+      stepDown.disabled = disabled;
+      stepUp.disabled = disabled;
     }
 
-    function setMinutesFromInput(minutes, resetRing) {
+    function render() {
+      var seconds = Math.ceil(remainingMs / 1000);
+      var fraction = remainingMs / (totalSeconds * 1000);   // 1 = all sand on top
+      var fell = (1 - fraction) * SAND_TRAVEL;
+      var topY = TOP_FULL + fell;
+      var pileY = FLOOR - fell;
+
+      topSand.setAttribute('y', topY.toFixed(2));
+      topSand.setAttribute('height', Math.max(0, NECK + 2 - topY).toFixed(2));
+      bottomSand.setAttribute('d',
+        'M0 ' + (pileY + PEAK).toFixed(2) +
+        ' L100 ' + pileY.toFixed(2) +
+        ' L200 ' + (pileY + PEAK).toFixed(2) +
+        ' L200 280 L0 280 Z');
+
+      var flowing = running && remainingMs > 0 && !flipping;
+      for (var k = 0; k < streamLines.length; k++) streamLines[k].setAttribute('y2', (pileY + 1).toFixed(2));
+      topSurface.setAttribute('cy', topY.toFixed(2));
+      topSurface.setAttribute('rx', Math.max(1, halfWidth(topY) - 1.5).toFixed(2));
+      topSurface.style.opacity = remainingMs > 0 && topY < NECK - 3 ? '1' : '0';
+      stream.style.opacity = flowing ? '1' : '0';
+      stream.classList.toggle('flowing', flowing);
+
+      var done = remainingMs === 0;
+      timeDisplay.textContent = formatTime(seconds);
+      timeDisplay.classList.toggle('done', done);
+      hourglass.classList.toggle('done', done);
+      hourglass.setAttribute('aria-label', done ? "Hourglass: time's up" : 'Hourglass: ' + formatTime(seconds) + ' remaining');
+    }
+
+    function setMinutesFromInput(minutes) {
       minutes = clampMinutes(minutes);
       minutesInput.value = minutes;
       totalSeconds = minutes * 60;
-      if (resetRing !== false) remainingSeconds = totalSeconds;
+      remainingMs = totalSeconds * 1000;
       syncPresetHighlight(minutes);
       render();
     }
@@ -427,65 +559,78 @@
       } catch (e) { /* audio unavailable */ }
     }
 
-    function tick() {
-      remainingSeconds -= 1;
-      if (remainingSeconds <= 0) {
-        remainingSeconds = 0;
-        render();
-        stop(true);
+    // Deadline-based loop: sand moves smoothly and the time never drifts.
+    function frame() {
+      remainingMs = Math.max(0, deadline - Date.now());
+      render();
+      if (remainingMs === 0) {
+        finish();
         return;
       }
+      document.title = formatTime(Math.ceil(remainingMs / 1000)) + ' — Hourglass';
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function halt() {
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      setControlsDisabled(false);
+    }
+
+    function finish() {
+      halt();
+      startBtn.textContent = 'Start';
+      statusLabel.textContent = "Time's up";
+      document.title = "Time's up! — Hourglass";
       render();
-      document.title = formatTime(remainingSeconds) + ' — Timer';
+      playChime();
     }
 
     function start() {
-      if (running || remainingSeconds === 0) {
-        if (remainingSeconds === 0) reset();
-        else return;
-      }
+      if (running || flipping) return;
+      if (remainingMs === 0) remainingMs = totalSeconds * 1000;
+      deadline = Date.now() + remainingMs;
       running = true;
-      minutesInput.disabled = true;
-      stepDown.disabled = true;
-      stepUp.disabled = true;
+      setControlsDisabled(true);
       startBtn.textContent = 'Pause';
       statusLabel.textContent = 'Running';
-      intervalId = setInterval(tick, 1000);
+      frame();
     }
 
     function pause() {
-      running = false;
-      clearInterval(intervalId);
-      minutesInput.disabled = false;
-      stepDown.disabled = false;
-      stepUp.disabled = false;
+      remainingMs = Math.max(0, deadline - Date.now());
+      halt();
       startBtn.textContent = 'Resume';
       statusLabel.textContent = 'Paused';
       document.title = originalTitle;
-    }
-
-    function stop(finished) {
-      running = false;
-      clearInterval(intervalId);
-      minutesInput.disabled = false;
-      stepDown.disabled = false;
-      stepUp.disabled = false;
-      startBtn.textContent = 'Start';
-      statusLabel.textContent = finished ? "Time's up" : '';
-      if (finished) {
-        playChime();
-        document.title = "Time's up! — Timer";
-      } else {
-        document.title = originalTitle;
-      }
-    }
-
-    function reset() {
-      stop(false);
-      remainingSeconds = totalSeconds;
-      statusLabel.textContent = '';
       render();
+    }
+
+    function resetState() {
+      halt();
+      remainingMs = totalSeconds * 1000;
+      startBtn.textContent = 'Start';
+      statusLabel.textContent = '';
       document.title = originalTitle;
+      render();
+    }
+
+    // Flipping the glass 180° puts the sand back on top. The shape is
+    // symmetric, so swapping the state at the end of the turn is seamless.
+    function flipAndReset() {
+      if (flipping) return;
+      if (reducedMotion) { resetState(); return; }
+      halt();
+      flipping = true;
+      render();
+      hourglass.classList.add('flipping');
+      hourglass.addEventListener('animationend', function onEnd() {
+        hourglass.removeEventListener('animationend', onEnd);
+        hourglass.classList.remove('flipping');
+        flipping = false;
+        resetState();
+      });
     }
 
     startBtn.addEventListener('click', function () {
@@ -493,7 +638,7 @@
       else start();
     });
 
-    resetBtn.addEventListener('click', reset);
+    resetBtn.addEventListener('click', flipAndReset);
 
     stepDown.addEventListener('click', function () {
       setMinutesFromInput(clampMinutes(minutesInput.value) - 1);
@@ -513,7 +658,7 @@
       setMinutesFromInput(parseInt(target.dataset.min, 10));
     });
 
-    setMinutesFromInput(5, true);
+    setMinutesFromInput(5);
   })();
 </script>
 
