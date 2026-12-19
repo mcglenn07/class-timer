@@ -279,6 +279,14 @@
 
   .ghost-btn:hover { border-color: var(--text-muted); color: var(--text); }
 
+  .other-timer {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 44px; border-radius: 12px;
+    color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-decoration: none;
+  }
+  .other-timer:hover { color: var(--accent); }
+  .other-timer:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
   @media (prefers-reduced-motion: reduce) {
     .hourglass.flipping { animation: none; }
     #stream.flowing .stream-core { animation: none; }
@@ -417,6 +425,7 @@
       <div class="controls">
         <button id="startBtn" class="primary-btn" type="button">Start</button>
         <button id="resetBtn" class="ghost-btn" type="button">Flip &amp; reset</button>
+        <a class="other-timer" href="pomodoro.html">Pomodoro timer →</a>
       </div>
     </div>
   </div>
