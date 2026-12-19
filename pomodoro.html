@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Auric · Pomodoro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff6e6;background:radial-gradient(ellipse at 50% 48%,#222033 0,#0c101e 42%,#040610 80%);font:16px system-ui,sans-serif;min-height:100svh;--gold:#ffc16b;--size:min(87vw,58svh,600px);overflow-x:hidden}
+header,main,nav,button,section,footer,.brand{display:flex;align-items:center;justify-content:center}
+header{height:clamp(66px,10svh,95px);justify-content:space-between;padding:0 4vw;position:relative}
+[hidden]{display:none}.brand{gap:12px;font-size:20px;font-weight:600;letter-spacing:5px}.brand svg{width:38px;height:38px;color:var(--gold)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+button{background:none;border:0;color:#b9bfce;cursor:pointer;font:inherit;border-radius:40px;height:44px;min-width:44px;transition:.2s}button:hover{color:white;background:#ffffff10}button:focus-visible{outline:2px solid var(--gold)}
+main{flex-direction:column;min-height:calc(100svh - clamp(66px,10svh,95px));padding:8px 0 4svh;gap:clamp(16px,3svh,36px)}
+nav{background:#0d1120de;border:1px solid #ffffff20;padding:4px;border-radius:40px;z-index:1}
+nav button{height:39px;font-size:14px;padding:0 clamp(13px,2vw,26px);font-weight:500}
+nav button[aria-pressed=true]{color:var(--gold);background:#30251e;box-shadow:inset 0 0 0 1px #ffc16b60}
+article{position:relative;width:var(--size);height:var(--size);display:grid;place-items:center}
+canvas{position:absolute;width:145%;height:145%;pointer-events:none}#sky{position:fixed;inset:0;width:100%;height:100%}
+.core{position:relative;text-align:center;width:100%;font-size:calc(var(--size)*.181);line-height:1.2;letter-spacing:-.045em;font-weight:300;font-variant-numeric:tabular-nums;text-shadow:0 0 22px #ffae4755}
+small,.cycle{font:500 clamp(12px,calc(var(--size)*.027),16px) ui-monospace,monospace;letter-spacing:.24em;color:var(--gold);display:block;text-transform:uppercase}
+small{position:absolute;width:100%;bottom:106%}
+#bars{position:absolute;top:117%;width:100%;height:18px;display:flex;align-items:center;justify-content:center;gap:3px}i{width:2px;background:#ffc06b;border-radius:4px;box-shadow:0 0 7px orange}
+section{gap:20px;position:relative}main section button{height:51px;width:51px;border:1px solid #ffffff30;background:#101321cc}#play,.save{height:55px;width:172px;background:linear-gradient(115deg,#ffda92,#ffad48);color:#251508;font-weight:650;gap:10px;box-shadow:0 0 32px #ff9e3033}#play:hover,.save:hover{filter:brightness(1.12)}#play svg{fill:currentColor;width:17px}
+footer{gap:14px;position:relative}.cycle{color:#bbc0cd;font-size:12px;letter-spacing:.14em}b{display:inline-block;width:8px;height:8px;border:1px solid #77798a;border-radius:50%;margin:0 4px}b.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 9px orange}
+dialog{width:min(360px,92vw);color:white;background:#111523;border:1px solid #363947;border-radius:22px;padding:24px}dialog::backdrop{background:#030510bc;backdrop-filter:blur(6px)}h2{margin:0 0 18px;font-weight:500}label{display:flex;justify-content:space-between;align-items:center;margin:14px 0}input{font:inherit;width:70px;background:#070a15;color:white;border:1px solid #44495c;border-radius:8px;padding:8px;accent-color:orange}input[type=checkbox]{height:20px;width:20px}.save{width:100%;height:45px;margin-top:24px}#close{float:right;font-size:25px;height:30px}
+@media(max-width:480px){.brand{font-size:16px;gap:6px;letter-spacing:3px}nav button{font-size:13px;padding:0 12px}section{gap:12px}#play{width:148px}main{gap:4svh}}
+</style>
+<canvas id=sky></canvas>
+<header><div class=brand><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><ellipse cx="20" cy="20" rx="20" ry="7" transform="rotate(-40 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>AURIC</div>
+<section style="gap:2px"><button id=sound title="Mute chime"></button><button id=settings title="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg></button><button id=full title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button></section></header>
+<main><nav><button>Focus</button><button>Short break</button><button>Long break</button></nav>
+<article><canvas id=orb width=1200 height=1200></canvas><div class=core><small id=phase>Focus</small><span role=timer id=time>25:00</span><div id=bars></div></div></article>
+<section><button id=reset title="Reset timer"><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 5v5h5"/></svg></button><button id=play></button><button id=skip title="Skip interval"><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7zM19 5v14"/></svg></button></section>
+<footer><span id=cycle class=cycle></span><div id=dots></div></footer></main>
+<dialog id=modal><form id=form><button type=button id=close aria-label=Close>×</button><h2>Settings</h2>Minutes per interval<label>Focus<input type=number required min=1 max=99></label><label>Short break<input type=number required min=1 max=99></label><label>Long break<input type=number required min=1 max=99></label><label>Animate hologram<input type=checkbox id=motion></label><label>Auto-start next interval<input type=checkbox id=autoStart></label><button class=save>Save settings</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id),tabs=[...document.querySelectorAll('nav button')],fields=[...document.querySelectorAll('input[type=number]')],icon=p=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>'
+let mins=[25,5,15],mode=0,round=1,end=0,left=1500000,animate=!matchMedia('(prefers-reduced-motion: reduce)').matches,auto=false,audible=true,credit=true,ac
+try{let v=JSON.parse(localStorage.auric);if(v)({mins,mode,round,end,left,animate,auto,audible,credit=true}=v)}catch{}
+function save(){try{localStorage.auric=JSON.stringify({mins,mode,round,end,left,animate,auto,audible,credit})}catch{}}
+function display(){
+let t=Math.ceil(left/1000),str=[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')
+if($('time').textContent!==str)$('time').textContent=str
+document.title=str+' · '+tabs[mode].textContent+' · Auric'}
+function render(){
+tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
+$('phase').textContent=end?tabs[mode].textContent:left<mins[mode]*60000?'Paused':tabs[mode].textContent
+$('play').innerHTML=end?icon('M6 4h4v16H6zM14 4h4v16h-4z')+'Pause':icon('M5 3l15 9-15 9z')+(left<mins[mode]*60000?'Resume':'Start')
+$('cycle').textContent='Session '+round+' / 4'
+$('dots').innerHTML=Array.from({length:4},(_,i)=>'<b class="'+(i<round?'on':'')+'"></b>').join('')
+$('sound').innerHTML=icon('M3 9h4l5-4v14l-5-4H3z '+(audible?'M16 9q3 3 0 6M19 5q6 7 0 14':'M16 9l6 6m0-6-6 6'))
+$('sound').title=audible?'Mute chime':'Enable chime';display();save()}
+function select(i,start=false){mode=i;left=mins[i]*60000;end=start?Date.now()+left:0;render()}
+// A skipped focus earns no credit: it gets a short break and the same session number comes back after it.
+function next(done){if(!mode){credit=done;select(done&&round===4?2:1,done&&auto)}else{if(mode===2)round=1;else if(credit)round=round%4+1;credit=true;select(0,done&&auto)}}
+// After the page was closed mid-interval, replay the intervals that ended since, on their real end times.
+function catchUp(){for(let n=0;end&&end<=Date.now()&&n<50;n++){let at=end;next(true);if(end)end=at+left}}
+function notify(){try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Auric',{body:mode?'Break over. Back to focus.':'Focus done. Take a break.'})}catch{}}
+function unlock(){try{ac??=new AudioContext();ac.resume()}catch{}}
+function chime(){if(ac&&audible)[523,659,784].forEach((f,i)=>{let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=f;o.connect(g).connect(ac.destination);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.5);o.start(t);o.stop(t+1.6)})}
+function tick(){if(end){left=Math.max(0,end-Date.now());if(!left){chime();notify();next(true)}else display()}}
+tabs.forEach((b,i)=>b.onclick=()=>{if(mode!==i)select(i)})
+$('play').onclick=()=>{unlock();try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch{}if(end){tick();end=0}else end=Date.now()+left;render()}
+$('reset').onclick=()=>select(mode);$('skip').onclick=()=>next(false)
+$('sound').onclick=()=>{unlock();audible=!audible;chime();render()}
+if(!document.fullscreenEnabled)$('full').hidden=true
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+onfullscreenchange=()=>{let on=!!document.fullscreenElement;$('full').innerHTML=icon(on?'M9 4v5H4m11-5v5h5M9 20v-5H4m11 5v-5h5':'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5');$('full').title=on?'Exit full screen':'Full screen'}
+$('settings').onclick=()=>{fields.forEach((f,i)=>f.value=mins[i]);$('motion').checked=animate;$('autoStart').checked=auto;$('modal').showModal()}
+$('close').onclick=()=>$('modal').close()
+$('form').onsubmit=e=>{e.preventDefault();let old=mins[mode];mins=fields.map(f=>+f.value);animate=$('motion').checked;auto=$('autoStart').checked;$('modal').close();if(old!==mins[mode]){left=Math.max(1000,mins[mode]*60000-(old*60000-left));if(end)end=Date.now()+left}render()}
+onkeydown=e=>{if(e.code==='Space'&&!$('modal').open&&!e.target.closest('button')){e.preventDefault();$('play').click()}}
+catchUp();tick();render();setInterval(tick,200)
+</script>
+<script>
+const rnd=Math.random,T=2*Math.PI,{sin,cos}=Math,c=$('orb').getContext('2d'),list=(n,f)=>Array.from({length:n},(_,i)=>f(i))
+function sky(){let s=$('sky'),g=s.getContext('2d');s.width=innerWidth;s.height=innerHeight;for(let i=0;i<s.width*s.height/1500;i++){g.fillStyle=i%4?'#a8bce7':'#ffd395';g.globalAlpha=rnd()*.58;let r=rnd()**4*1.65+.4;g.fillRect(rnd()*s.width,rnd()*s.height,r,r)}}
+sky();addEventListener('resize',sky)
+const bars=list(27,i=>$('bars').appendChild(document.createElement('i')))
+const rings=list(57,i=>({r:264+rnd()*127,a:rnd()*T,tilt:rnd()*1.45,spin:rnd()*T,v:(rnd()-.5)*.46,parts:list(15,()=>[T*rnd(),.02+rnd()**2*.62,.2+rnd()**4*3,rnd()*.68+.1])}))
+const dust=list(3300,()=>[rnd()*T,245+rnd()*155+(rnd()<.13?rnd()*142:0),rnd()*T,rnd()**3*2.8+.65,rnd()-.5])
+let last=-50,t=0,speed=1,target=1,change=0,prev=-1
+function draw(now){
+requestAnimationFrame(draw)
+if(now-last<33||(!animate&&prev===Math.ceil(left/1000)))return
+prev=Math.ceil(left/1000)
+if(now>change){target=.35+1.45*rnd();change=now+1200+2400*rnd()}
+speed+=(target-speed)*.025;if(animate)t+=Math.min(60,now-last)*.001*speed*(end?1.2:.85);last=now
+bars.forEach((b,i)=>b.style.height=2+Math.sin(Math.PI*i/26)*(5+12*sin(i*6.9+t*5)**4)+'px')
+c.setTransform(1,0,0,1,600,600);c.clearRect(-600,-600,1200,1200)
+function halo(x,y,r,color){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+function arc(r,a,b,w,col){c.beginPath();c.arc(0,0,r,a,b);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+c.globalCompositeOperation='lighter'
+c.save();c.translate(11*sin(t*.47),10*cos(t*.67));c.scale(1+.018*sin(t),1+.018*sin(t))
+for(let i=0;i<10;i++){let a=i*2.4+t*.14;halo(315*cos(a),315*sin(a),195,'#ff740f38')}
+for(let [i,o] of rings.entries()){
+c.save();c.rotate(o.a+.22*sin(t*.41+i)+t*o.v*.36);c.scale(1,cos(o.tilt+.29*sin(o.spin+t*.36)));c.rotate(o.spin+t*o.v)
+for(let [a,l,w,h] of o.parts){
+c.globalAlpha=h
+arc(o.r,a,a+l,w,'#ff982f')
+if(w>1.65){arc(o.r+6,a,a+l,.8,'#ffb452');c.globalAlpha=h*.25;arc(o.r,a,a+l,9,'#ff7508')
+c.globalAlpha=h;c.save();c.rotate(a);for(let j=0;j<l*62;j++){c.fillStyle='#ffb44e';c.fillRect(o.r+9,0,j%6?4:13,1.7);c.rotate(.016)}c.restore()}
+}c.restore()}
+for(let [a,r,p,d,v] of dust){a+=t*v*.21;r+=9*sin(t+p);let x=r*cos(a),y=r*sin(a);c.globalAlpha=(.56+.44*sin(t*3+p))*(r>408?.55:1);c.fillStyle='#ffbf68';c.fillRect(x,y,d,d);if(d>2.8)halo(x,y,12,'#ff8b2280')}
+c.restore()
+for(let i=0;i<4;i++){let a=t*(i%2?.28:-.22)+i*1.65,x=338*cos(a),y=338*sin(a);halo(x,y,54,'#ff8b1aab');halo(x,y,12,'#fff5b8');c.save();c.translate(x,y);c.scale(1,.024);halo(0,0,145,'#ffa52f');c.restore()}
+c.globalCompositeOperation='source-over'
+let g=c.createRadialGradient(0,0,90,0,0,311);g.addColorStop(0,'#090b14');g.addColorStop(.59,'#100f16fa');g.addColorStop(.83,'#241816d9');g.addColorStop(1,'#180e0c00');c.fillStyle=g;c.fillRect(-315,-315,630,630)
+arc(253,0,T,1,'#ffbd6690');arc(238,0,T,3,'#714725')
+arc(238,-T/4,-T/4+T*left/(mins[mode]*60000),3.2,'#ffcf83')
+for(let i=0;i<120;i++){c.rotate(T/120);c.fillStyle=i%5?'#ffb75e70':'#ffcd87';c.fillRect(244,0,i%5?4:9,1.6)}
+halo(0,-238,19,'#ffad39');c.fillStyle='#fff5bc';c.beginPath();c.arc(0,-238,4,0,T);c.fill()
+}
+requestAnimationFrame(draw)
+</script></html>
