@@ -25,6 +25,7 @@ time{display:block;font-size:clamp(84px,21vmin,190px);font-weight:600;line-heigh
 #bottom{margin-top:auto;color:var(--pine)}
 #bottom button,summary{color:#fff}
 #hint{margin:0 0 8px;font-size:15px}
+nav a{pointer-events:auto;display:flex;align-items:center;min-height:44px;padding:0 10px;color:var(--pine);text-underline-offset:3px}nav a:focus-visible{outline-color:var(--pine)}
 details{position:relative}summary{list-style:none;display:flex;align-items:center}summary::-webkit-details-marker{display:none}
 #panel{position:absolute;top:52px;right:0;z-index:2;background:var(--pine);border-radius:20px;padding:14px;width:256px;text-align:left}
 #panel div{display:flex;align-items:center;gap:6px;margin-bottom:6px}#panel span{flex:1}#panel b{width:30px;text-align:center}
@@ -40,8 +41,9 @@ details{position:relative}summary{list-style:none;display:flex;align-items:cente
 <p id="say" aria-live="polite"></p>
 <div class="row"><button id="go">Start</button><button id="reset">Reset</button><button id="skip">Skip</button>
 <details id="set"><summary>Settings</summary><div id="panel"></div></details></div>
-<div id="bottom"><p id="hint">Click the snow for a snowman, click a snowman to change its hat. Drag to roll snowballs, then stack three.</p>
-<div class="row"><button id="add">Add snowman</button><button id="undo">Undo</button><button id="clear">Clear snowmen</button></div></div>
+<div id="bottom"><p id="hint">Click snow to build a snowman, click it to change hats. Drag to roll balls, then stack three.</p>
+<div class="row"><button id="add">Add snowman</button><button id="undo">Undo</button><button id="clear">Clear snowmen</button></div>
+<nav class="row"><a href="./">Hourglass timer</a><a href="pomodoro.html">Auric timer</a></nav></div>
 </main>
 <script>{
 const $=i=>document.getElementById(i),KEY='snow-pomodoro',C=$('c'),X=C.getContext('2d'),bg=document.createElement('canvas');
@@ -78,7 +80,7 @@ $('go').onclick=toggle;$('reset').onclick=()=>{msg='';pick(S.mode)};$('skip').on
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();toggle()}if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo()}});
 
 // Snowmen: u = position across, d = depth into the field, b = ball radii from the bottom up
-const hill=x=>H*(.72+.025*Math.sin(x/W*5+.6)+.012*Math.sin(x/W*13));
+const hill=x=>Math.min(H*.72,H-$('bottom').offsetHeight-75)+H*(.025*Math.sin(x/W*5+.6)+.012*Math.sin(x/W*13));
 // Lowest standing line, kept above the bottom buttons
 const low=h=>Math.max(h+24,H-$('bottom').offsetHeight-26);
 const baseY=m=>{const h=hill(m.u*W);return h+m.d*(low(h)-h)};
